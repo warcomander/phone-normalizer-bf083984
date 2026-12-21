@@ -10,7 +10,8 @@
 // skipped where they stand; a letter or # starts the extension tail,
 // which is checked in place and dropped. Answers are written into one
 // preallocated output buffer, so a run allocates almost nothing per
-// line.
+// line. A line already known bad is skipped to its LF in a tight
+// loop, since nothing later on it can change the answer.
 
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 
@@ -117,6 +118,10 @@ function normalize(buf) {
   // bytes, so the check below leaves room for the next one.
   let out = Buffer.allocUnsafe(len + 64);
   let o = 0;
+  // A line holds at most 64 characters, so 72 digit slots always
+  // hold a line's digits; a longer line's count runs past the end,
+  // its extra digits are dropped by the typed array, and the length
+  // checks below reject it either way.
   const digits = new Uint8Array(72);
   let i = 0;
 
